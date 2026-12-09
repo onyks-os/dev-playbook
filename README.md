@@ -3,16 +3,12 @@ Copyright (c) 2026 onyks-os
 SPDX-License-Identifier: MIT
 -->
 
-<h1 align="center">
-  dev-playbook - dev-playbook
-</h1>
+<h1 align="center">dev-playbook</h1>
 
-<h4 align="center">Claude Code plugin marketplace for learning by building: skills that turn an agent into a study partner for open-source projects</h4>
+<h4 align="center">Learn by building: a Claude Code plugin that makes the agent a study partner for your open-source project</h4>
 
 <p align="center">
-  <a href="https://github.com/sponsors/onyks-os"><img src="https://img.shields.io/badge/Sponsor-%E2%9D%A4-ff69b4?style=for-the-badge&logo=githubsponsors" alt="Sponsor"></a>
-  <img src="https://img.shields.io/badge/OS-Linux-blue?style=for-the-badge&logo=linux" alt="Linux">
-  <img src="https://img.shields.io/badge/Shell-5.0+-yellow?style=for-the-badge&logo=gnubash" alt="Shell">
+  <img src="https://img.shields.io/badge/Claude%20Code-plugin-D97757?style=for-the-badge" alt="Claude Code plugin">
   <a href="https://github.com/onyks-os/dev-playbook/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/onyks-os/dev-playbook/ci.yml?style=for-the-badge&logo=github" alt="CI Status"></a>
   <a href="https://github.com/onyks-os/dev-playbook#readme"><img src="https://img.shields.io/badge/docs-read-526CFE?style=for-the-badge" alt="Documentation"></a>
   <a href="https://www.bestpractices.dev/projects/0"><img src="https://img.shields.io/cii/level/0?style=for-the-badge&label=OpenSSF%20Best%20Practices" alt="OpenSSF Best Practices"></a>
@@ -20,87 +16,85 @@ SPDX-License-Identifier: MIT
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License">
 </p>
 
-<p align="center">
-  <a href="#features">Features</a> •
-  <a href="#requirements">Requirements</a> •
-  <a href="#installation">Installation</a> •
-  <a href="#usage">Usage</a> •
-  <a href="#how-it-works">How It Works</a> •
-  <a href="#obtain-feedback--contributions">Contribute</a>
-</p>
-
 ---
 
-<!-- TODO(template): add a demo GIF or screenshot under assets/ and link it here. -->
+You can let a coding agent write a whole project and learn nothing from it. dev-playbook is a plugin for
+[Claude Code](https://code.claude.com/docs/en/overview) that keeps the speed and puts the learning back:
+the agent frames each component and asks how *you* would build it before showing its own design, records
+every decision as an ADR, reproduces every bug with a failing test before fixing it, and cannot merge a
+pull request until you say your review is done.
 
----
+It is for people who start open-source projects in order to learn, and want the project to come out
+OSS-ready too.
 
-## Why dev-playbook?
+## Working modes
 
-<!-- TODO(template): state the problem this project solves and how it differs from existing alternatives. Name at least one alternative and the concrete architectural advantage over it. -->
+Everything rests on two modes, stated at the start of each session and written in the project's
+`AGENTS.md` (the `kickoff` skill adds them; see [`working-modes.md`](skills/kickoff/working-modes.md)):
 
-Key architectural advantages:
+* **quick**: you need the result. Same definition of done, short explanations.
+* **study**: you build to learn. The agent frames, you propose, you compare, you decide.
 
-* **<!-- TODO(template): advantage 1 -->**
-* **<!-- TODO(template): advantage 2 -->**
-* **<!-- TODO(template): advantage 3 -->**
+The skills apply that section; they do not repeat it. Change the rules in your `AGENTS.md` and the
+skills follow.
 
-## Features
+## Skills
 
-<!-- TODO(template): one bullet per user-visible capability. Bold the feature name, then explain the mechanism, not just the outcome. -->
+| Skill | When | What it leaves behind |
+| :---- | :--- | :-------------------- |
+| `kickoff` | A new project | An initialized repository, `docs/learning/0000-product.md` (problem, users, alternatives), the first ADR, a draft threat model |
+| `study-component` | A non-trivial component | A framing, your proposal compared with two others, an ADR, tests that each say what they prove, a study note |
+| `bug-repro` | A bug | A failing test first, the chain from root cause to symptom, the fix, a note |
+| `review-gate` | A pull request to review | Your doubts answered one by one on the pull request; merging blocked until you add `review-done` |
+| `session-end` | The end of a session | The work on a branch, a draft pull request: done, left, learned |
 
-* **Feature name**: description.
+The `review-gate` skill comes with a hook. While a pull request carries the `review-gate` label, it
+refuses the agent's merges (`gh pr merge`, the REST API, MCP merge tools) and any attempt by the agent to
+add `review-done`. The label is yours to add on GitHub.
 
 ## Requirements
 
-* **Shell 5.0+**
-<!-- TODO(template): list runtime, OS, and privilege requirements. -->
+* Claude Code, `python3` (3.10 or later) and the [GitHub CLI](https://cli.github.com/) (`gh`), signed in.
+* Recommended: the [superpowers](https://github.com/obra/superpowers) plugin, whose TDD and debugging
+  skills `study-component` and `bug-repro` call when it is installed.
+* For new repositories, [OpenSSFTemplate](https://github.com/onyks-os/OpenSSFTemplate) is what `kickoff`
+  suggests, unless your own instructions name another scaffolder.
 
 ## Installation
 
-<!-- TODO(template): document each supported install path, most-recommended first. -->
-
-```bash
-git clone https://github.com/onyks-os/dev-playbook.git
-cd dev-playbook
-make setup
+```text
+/plugin marketplace add onyks-os/dev-playbook
+/plugin install dev-playbook@dev-playbook
 ```
 
-For instructions on verifying the integrity and authenticity of release assets, see the
-[Release Verification Guide](docs/verification.md).
+For a whole project, pinned to a release, in `.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "dev-playbook": {
+      "source": { "source": "github", "repo": "onyks-os/dev-playbook", "ref": "v0.1.0" }
+    }
+  },
+  "enabledPlugins": { "dev-playbook@dev-playbook": true }
+}
+```
 
 ## Usage
 
-For the complete list of commands, options, exit codes, and technical specifications, see the
-[External Interfaces Reference](docs/interfaces.md).
+Start a session with the mode, then work as usual: *"Mode: study. Let's start a new project: …"*.
+The skills load when their moment comes; you can also ask for one by name (`/dev-playbook:review-gate`).
 
-### Quick Start
+## Limitations
 
-```bash
-<!-- TODO(template): the shortest command sequence that produces value. -->
-```
-
-## How It Works
-
-```mermaid
-flowchart LR
-    Input["Input"] --> Core["dev-playbook Core"]
-    Core --> Output["Output"]
-```
-
-<!-- TODO(template): number the main execution steps, then link the architecture guide. -->
-
-For a detailed walkthrough of the execution flows, trust boundaries, and modular components, see the:
-
-**[Technical Architecture & Design Guide](docs/architecture.md)**
-
-## Known Behavior & Limitations
-
-> [!WARNING]
-> <!-- TODO(template): document known limitations honestly. Users trust projects that state their limits. -->
-
-For a full breakdown of residual risks and the STRIDE threat model, see
-[`docs/security-assessment.md`](docs/security-assessment.md).
+* The hook stops a merge made by mistake, not an agent determined to get around it: a `git push` to the
+  default branch, a merge from another tool, or a command run through a script it wrote first are not
+  seen. Branch protection on GitHub is the real wall. See the
+  [threat model](docs/security-assessment.md).
+* The hook works in Claude Code only. The modes, being in `AGENTS.md`, reach every agent; the gate's
+  enforcement does not.
+* The skills are tested with `claude plugin eval` on scenarios in [`evals/`](evals/): a model's
+  behaviour is measured, not guaranteed.
 
 ## Development & Testing
 
@@ -115,20 +109,10 @@ dev-playbook uses a **Makefile** to standardize the development pipeline.
 | `make test`    | Run the unit test suite (fast, no privileges required).           |
 | `make lint`    | Run linters, formatters (check mode), and static analysis.        |
 | `make verify`  | Full local gate: lint + tests + dependency audit.                 |
-| `make build`   | Produce distributable artifacts.                                  |
+| `make build`   | Produce the release tarball.                                      |
+| `make integration-test` | The skill evals (`claude plugin eval`): real agent runs, costs money. |
 | `make todo`    | List the documentation sections still to be filled in.            |
 | `make help`    | Show every available target.                                      |
-
-## Project Structure
-
-```text
-├── Makefile                # Developer entrypoint (see make/)
-├── make/                   # Modular Makefile fragments
-├── docs/                   # Technical documentation and ADRs
-├── scripts/                # Installation, verification, and maintenance scripts
-├── tests/                  # Test suites
-└── dev-playbook/        # Main source package
-```
 
 ## Obtain, Feedback & Contributions
 

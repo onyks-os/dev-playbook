@@ -39,3 +39,7 @@ make adr TITLE="Short decision title"
 ## Index of Decisions
 
 1. [0001-record-architecture-decisions.md](0001-record-architecture-decisions.md) — Record architectural decisions as ADRs.
+2. [0002-working-modes-live-in-the-plugin.md](0002-working-modes-live-in-the-plugin.md) — Working modes live in the plugin.
+3. [0003-review-gate-enforced-by-a-plugin-hook.md](0003-review-gate-enforced-by-a-plugin-hook.md) — Review gate enforced by a plugin hook.
+4. [0004-kickoff-suggests-openssftemplate-unless-told-otherwise.md](0004-kickoff-suggests-openssftemplate-unless-told-otherwise.md) — Kickoff suggests OpenSSFTemplate unless told otherwise.
+5. [0005-skills-are-tested-with-claude-plugin-eval.md](0005-skills-are-tested-with-claude-plugin-eval.md) — Skills are tested with claude plugin eval.

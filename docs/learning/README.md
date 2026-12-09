@@ -41,3 +41,5 @@ What I still do not fully understand, and what to study next.
 
 | # | Topic | ADR |
 | :-- | :---- | :-- |
+| 0000 | [Product](0000-product.md) | — |
+| 0001 | [The review-gate hook](0001-review-gate-hook.md) | [0003](../decisions/0003-review-gate-enforced-by-a-plugin-hook.md) |

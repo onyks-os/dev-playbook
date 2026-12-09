@@ -31,7 +31,6 @@ jobs:
           # the commit time for SOURCE_DATE_EPOCH.
           fetch-depth: 0
 
-      # TODO(template): add the toolchain setup step this project needs before `make build`.
 
       # The tag is the only thing a human types during a release, so it is the
       # only thing that can silently disagree with the tree it points at.

@@ -24,33 +24,35 @@ define _todo
 endef
 
 lang-setup:
-	$(call _todo,setup)
+	@command -v python3 >/dev/null || { echo "python3 is required (the review-gate hook)"; exit 1; }
 
+# The hook is the only code; plugin and skill shape are checked by the tests.
 lang-lint:
-	$(call _todo,lint)
+	@python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' hooks/review-gate.py
 
 lang-format:
-	$(call _todo,format)
+	@true
 
 lang-test:
-	$(call _todo,test)
+	@tests/run-tests.sh
 
+# Runs real agents on your credential and costs money: by hand, not in CI.
 lang-test-integration:
-	$(call _todo,integration test)
+	claude plugin eval . --no-publish --judge-model sonnet
 
 lang-fuzz:
 	$(call _todo,fuzz)
 
+# No dependencies beyond the Python standard library and gh.
 lang-audit:
-	$(call _todo,audit)
+	@true
 
 # What `make release-artifacts` must leave in dist/ (see make/release.mk).
-# TODO(template): name the artifacts lang-build writes, e.g. `*.tar.gz`.
-RELEASE_EXPECT :=
+RELEASE_EXPECT := *.tar.gz
 
 lang-build:
 	@mkdir -p $(DIST_DIR)
-	$(call _todo,build)
+	@git archive --format=tar.gz --prefix=$(PROJECT_DIST)-$(VERSION)/ -o $(DIST_DIR)/$(PROJECT_DIST)-$(VERSION).tar.gz HEAD
 
 lang-clean:
 	@true

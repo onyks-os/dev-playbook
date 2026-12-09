@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "dev-playbook",
+  "description": "Learn by building open-source projects with a coding agent.",
+  "owner": {
+    "name": "onyks-os",
+    "url": "https://github.com/onyks-os"
+  },
+  "plugins": [
+    {
+      "name": "dev-playbook",
+      "description": "Learn by building: skills that make the agent a study partner for an open-source project, from kickoff to review gate.",
+      "source": "./",
+      "category": "learning"
+    }
+  ]
+}

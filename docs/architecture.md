@@ -3,103 +3,59 @@ Copyright (c) 2026 onyks-os
 SPDX-License-Identifier: MIT
 -->
 
-# dev-playbook — Technical Architecture & Design
+# dev-playbook — Architecture
 
-This document is the authoritative description of how dev-playbook is built. It is written for
-contributors and for reviewers assessing the design; end-user instructions live in the
-[README](../README.md) and the [documentation site](https://github.com/onyks-os/dev-playbook#readme).
+## 1. Goal
 
-## Table of Contents
+A Claude Code plugin that makes the agent a study partner for an open-source project: the agent
+frames each component and waits for the maintainer's proposal, records decisions, reproduces bugs
+with tests, and cannot merge until the maintainer's review is done.
 
-1. [Project Goal](#1-project-goal)
-2. [Module Architecture](#2-module-architecture)
-3. [Module Details](#3-module-details)
-4. [Data & Control Flow](#4-data--control-flow)
-5. [Dependencies](#5-dependencies)
-6. [Project Structure](#6-project-structure)
-7. [Deployment & Installation Logic](#7-deployment--installation-logic)
-8. [Development & Test Environment](#8-development--test-environment)
+**Non-goals:** teaching a curriculum; replacing a process plugin such as superpowers (dev-playbook
+calls it when installed); enforcing anything outside Claude Code.
 
----
-
-## 1. Project Goal
-
-<!-- TODO(template): state the goal in two or three sentences, and the non-goals immediately after.
-     A reader must be able to tell from this section whether the project fits their problem. -->
-
-**Non-goals:**
-
-- <!-- TODO(template) -->
-
----
-
-## 2. Module Architecture
+## 2. Components
 
 ```mermaid
-flowchart TD
-    CLI["Interface layer"] --> Core["Core logic"]
-    Core --> Adapters["System adapters"]
-    Adapters --> External["External systems"]
+flowchart LR
+    M[".claude-plugin/marketplace.json"] --> P[".claude-plugin/plugin.json"]
+    P --> S["skills/*/SKILL.md"]
+    P --> H["hooks/hooks.json → review-gate.py"]
+    S -- "refer to" --> A["the project's AGENTS.md: Working modes"]
+    K["skills/kickoff/working-modes.md"] -- "kickoff appends" --> A
+    H -- "gh pr view --json labels" --> G["GitHub"]
 ```
 
-<!-- TODO(template): describe each layer, and state the dependency rule between them (which layer is
-     allowed to import which). This rule is what `make lint` enforces. -->
+| Component | Responsibility |
+| :-------- | :------------- |
+| `marketplace.json` | Lists the one plugin, at the repository root (`source: "./"`). |
+| `plugin.json` | Name and version; the `Makefile` and the release read the version from it. |
+| `skills/` | Five skills. Each applies a part of the Working modes section and says which files to produce; none restates the rules. |
+| `skills/kickoff/working-modes.md` | The canonical text of the modes ([ADR 0002](decisions/0002-working-modes-live-in-the-plugin.md)). |
+| `hooks/review-gate.py` | Refuses the agent's merges on a pull request under review ([ADR 0003](decisions/0003-review-gate-enforced-by-a-plugin-hook.md)). |
+| `evals/` | One behavioural scenario per skill ([ADR 0005](decisions/0005-skills-are-tested-with-claude-plugin-eval.md)). |
 
-| Layer | Responsibility | May depend on |
-| :---- | :------------- | :------------ |
-| Interface | Argument parsing, presentation | Core |
-| Core | Business logic, pure functions | — |
-| Adapters | I/O, subprocesses, network, filesystem | Core |
+## 3. The review gate, end to end
 
----
+1. The `review-gate` skill creates the labels and adds `review-gate` to the pull request.
+2. Before every `Bash` or MCP call, Claude Code runs the hook with the call as JSON on stdin.
+3. The hook finds any merge the call would make, reads that pull request's labels with `gh`, and
+   exits 2 (blocked, with a message to the agent) if it carries `review-gate` without `review-done`,
+   or if the labels cannot be read.
+4. The maintainer adds `review-done` on GitHub; the next merge passes.
 
-## 3. Module Details
+## 4. Dependencies
 
-### `dev-playbook/<module>.py`
+At run time: Claude Code, `python3` 3.10 or later (standard library only), and `gh`. No packages.
 
-<!-- TODO(template): one subsection per module. For each, document: responsibility, public functions,
-     invariants it maintains, and failure modes. -->
+## 5. Test environment
 
----
+`make test` runs `tests/run-tests.sh`: the hook against a fake `gh` on `PATH`, and the shape of the
+plugin (manifests, skill front matter, the version). Offline, no credential. `make integration-test`
+runs the evals: real agents on the user's credential, by hand.
 
-## 4. Data & Control Flow
+## 6. Release
 
-<!-- TODO(template): walk through the primary execution path end to end, numbered. Include what
-     happens on failure at each step. -->
-
-1. <!-- TODO -->
-
----
-
-## 5. Dependencies
-
-The authoritative inventory, with licenses and security justifications, is in
-[`DEPENDENCIES.md`](../DEPENDENCIES.md).
-
----
-
-## 6. Project Structure
-
-```text
-<!-- TODO(template): annotated tree of the repository. -->
-```
-
----
-
-## 7. Deployment & Installation Logic
-
-<!-- TODO(template): document what the installer does, in order, and what it changes on the host.
-     Anything that modifies system state must be listed, along with its rollback. -->
-
----
-
-## 8. Development & Test Environment
-
-| Command                  | Purpose                                        |
-| :----------------------- | :--------------------------------------------- |
-| `make setup`             | Bootstrap the development environment.         |
-| `make test`              | Unit tests, no privileges required.            |
-| `make integration-test`  | Integration tests in a container or VM.        |
-| `make verify`            | Full local gate before pushing.                |
-
-<!-- TODO(template): document the test strategy — what is mocked, what is real, and why. -->
+A `v<version>` tag runs the release workflow: lint and tests on the tagged tree, a source tarball
+(`git archive`), `SHA256SUMS`, Sigstore signatures, and the GitHub release. Users install from the
+repository at a tag, not from the tarball, which is there to be verified and archived.
