@@ -3,80 +3,41 @@ Copyright (c) 2026 onyks-os
 SPDX-License-Identifier: MIT
 -->
 
-# dev-playbook — External Interfaces Reference
+# dev-playbook — Interfaces
 
-This document is the contract between dev-playbook and everything outside it. Any change to what
-is described here is a change to the public interface and must follow
-[Semantic Versioning](https://semver.org/).
+## 1. Skills
 
-## Table of Contents
+| Skill | Invoked as | Reads | Writes |
+| :---- | :--------- | :---- | :----- |
+| `kickoff` | `/dev-playbook:kickoff`, or when a project starts | `AGENTS.md`, user instructions | `AGENTS.md` (modes), `docs/learning/README.md`, `docs/learning/0000-product.md`, the first ADR, `docs/security-assessment.md` |
+| `study-component` | when a non-trivial component is next | `AGENTS.md`, `docs/learning/README.md` | an ADR, tests, `docs/learning/NNNN-<topic>.md` |
+| `bug-repro` | when a bug is reported | the code | a failing test, the fix, a note |
+| `review-gate` | when a pull request is ready or a merge is asked for | the pull request | labels, one PR comment with the answers |
+| `session-end` | when a session ends | the working tree | a branch, a commit, a draft pull request |
 
-1. [Command Line Interface](#1-command-line-interface)
-2. [Configuration](#2-configuration)
-3. [Exit Codes](#3-exit-codes)
-4. [Programmatic API](#4-programmatic-api)
-5. [Files & System Integration](#5-files--system-integration)
-6. [External Network Endpoints](#6-external-network-endpoints)
+## 2. The hook
 
----
+`PreToolUse`, matcher `Bash|mcp__.*`. Input: the tool call as JSON on stdin (`tool_name`,
+`tool_input`, `cwd`).
 
-## 1. Command Line Interface
-
-| Command | Description | Requires privileges |
-| :------ | :---------- | :------------------ |
-| <!-- TODO(template): one row per command. --> | | |
-
-### Global Options
-
-| Option | Type | Default | Description |
-| :----- | :--- | :------ | :---------- |
-| `--help` | flag | — | Show usage and exit. |
-| `--version` | flag | — | Print the version and exit. |
-
----
-
-## 2. Configuration
-
-| Key | Type | Default | Description |
-| :-- | :--- | :------ | :---------- |
-| <!-- TODO(template): every configuration key and environment variable read by the program. --> | | | |
-
-Precedence: command-line flags override environment variables, which override the configuration file,
-which overrides built-in defaults.
-
----
-
-## 3. Exit Codes
-
-| Code | Meaning |
+| Exit | Meaning |
 | :--- | :------ |
-| `0`  | Success. |
-| `1`  | Generic error. |
-| `2`  | Invalid usage or arguments. |
-| <!-- TODO(template): project-specific codes. --> | |
+| 0 | Allowed: no merge, or the pull request is not under review, or `review-done` is set. |
+| 2 | Blocked; stderr says why and what to do. Claude Code shows it to the agent. |
+| other | The hook crashed (for example on malformed JSON); Claude Code lets the call through and reports the error. |
 
----
+## 3. Labels
 
-## 4. Programmatic API
+| Label | Added by | Meaning |
+| :---- | :------- | :------ |
+| `review-gate` | the agent (`review-gate` skill) | The maintainer's review is open. |
+| `review-done` | the maintainer, on GitHub | The review is done; the agent may merge if asked. |
 
-<!-- TODO(template): the public, supported entry points. Anything not listed here is internal and may
-     change without a major version bump. -->
+## 4. Files
 
----
+The hook reads and writes no file. The skills write only inside the project's repository.
 
-## 5. Files & System Integration
+## 5. Network
 
-| Path | Purpose | Lifetime |
-| :--- | :------ | :------- |
-| <!-- TODO(template): every path the program reads, writes, or creates. --> | | |
-
----
-
-## 6. External Network Endpoints
-
-<!-- TODO(template): one row per host the program contacts. If none, write a single row that says
-     "none" explicitly — users checking for telemetry look here first. -->
-
-| Endpoint | Purpose | When contacted | Opt-out |
-| :------- | :------ | :------------- | :------ |
-| | | | |
+The hook calls `gh pr view` (GitHub's API, with the user's `gh` credential) only when a tool call
+would merge. The skills use `gh` and web search as the agent normally would.

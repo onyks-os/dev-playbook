@@ -1,0 +1,13 @@
+{
+  "name": "dev-playbook",
+  "version": "0.1.0",
+  "description": "Learn by building: skills that make the agent a study partner for an open-source project, from kickoff to review gate.",
+  "author": {
+    "name": "onyks-os",
+    "url": "https://github.com/onyks-os"
+  },
+  "homepage": "https://github.com/onyks-os/dev-playbook",
+  "repository": "https://github.com/onyks-os/dev-playbook",
+  "license": "MIT",
+  "keywords": ["learning", "study", "adr", "tdd", "code-review", "open-source"]
+}

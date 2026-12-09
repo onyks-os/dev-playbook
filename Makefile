@@ -34,7 +34,7 @@ GITHUB_OWNER  := onyks-os
 # package's own: npm writes it before any nested object.
 _MANIFEST_VERSION := $(or \
 	$(shell grep -h -m1 '^version = ' pyproject.toml Cargo.toml 2>/dev/null | head -1 | cut -d '"' -f2), \
-	$(shell grep -m1 -E '^[[:space:]]*"version"[[:space:]]*:' package.json 2>/dev/null | cut -d '"' -f4))
+	$(shell grep -h -m1 -E '^[[:space:]]*"version"[[:space:]]*:' package.json .claude-plugin/plugin.json 2>/dev/null | head -1 | cut -d '"' -f4))
 VERSION       := $(or $(_MANIFEST_VERSION),0.1.0)
 
 # Directories that hold first-party source, tests, and shell scripts.

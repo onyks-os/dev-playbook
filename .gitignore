@@ -85,3 +85,4 @@ make/local.mk
 # Project-specific
 # ---------------------------------------------------------------------------
 # TODO(template): add the ignore rules for this project's toolchain.
+evals/results/
